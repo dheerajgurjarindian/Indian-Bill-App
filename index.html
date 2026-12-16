@@ -475,5 +475,109 @@
     }, 'image/png');
   }
 </script>
+  <script>
+// अपनी Google AI Studio की API Key यहाँ डालें
+const MY_GEMINI_KEY = "YOUR_GEMINI_API_KEY";
+
+// पुराने runOcr फंक्शन को नए ट्रेन किए हुए AI से बदलें
+window.runOcr = async function(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const msgBox = document.getElementById("ocrMsg");
+  if (msgBox) {
+    msgBox.style.color = "#d97706";
+    msgBox.innerText = "⏳ AI पर्ची पढ़ रहा है, कृपया रुकें...";
+  }
+
+  if (!MY_GEMINI_KEY || MY_GEMINI_KEY === "YOUR_GEMINI_API_KEY") {
+    alert("कृपया पहले कोड में अपनी सही GEMINI_API_KEY डालें!");
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = async function() {
+    try {
+      const base64Image = reader.result.split(",")[1];
+      const apiUrl = "https://googleapis.com" + MY_GEMINI_KEY.trim();
+
+      const prompt = `
+        तुम एक अनुभवी भारतीय किराना और थोक दुकान के मुनीम हो। तुम्हें मेरी हाथ से लिखी कच्ची हिंदी पर्ची पढ़नी है। लिखावट तेज़, घसीट (कर्सिव/मुड़िया) या उर्दू/मारवाड़ी मिश्रित हो सकती है।
+        1. हर लाइन में सबसे पहले बाईं तरफ (आगे) 'कीमत (रुपये)' लिखी होती है और ब्रैकेट ')' या डैश '-' के बाद दाईं तरफ 'सामान का नाम' और 'मात्रा' लिखी होती है। (जैसे: "1980) - आटा - 2" -> सामान: आटा, मात्रा: 2 कट्टा, कीमत: 1980)।
+        2. किराना और पूजा के सामानों (आटा, बेसन, मिर्ची, तेल, शक्कर, कपड़ा, टेलीफोन, भरत, मालीन, गुड़, बताशा/पतासा, पोहा/पॉआ, दोना, हवन पुड़ा, दाल, चावल, जीरा, साबुन आदि) के हिसाब से गड़बड़ अक्षरों का सही हिंदी नाम लिखो।
+        3. सबसे नीचे लिखे कुल योग (Total) से अपने जोड़ का मिलान करो।
+        केवल शुद्ध JSON फॉर्मेट में जवाब दो (कोई अतिरिक्त बात नहीं):
+        {"customer_name": "ग्राहक का नाम", "items": [{"name": "सामान", "qty": "मात्रा", "price": 1980}]}
+      `;
+
+      const response = await fetch(apiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: file.type || "image/jpeg", data: base64Image } }
+            ]
+          }]
+        })
+      });
+
+      if (!response.ok) {
+        const errData = await response.json();
+        throw new Error((errData.error && errData.error.message) || "API Error");
+      }
+
+      const data = await response.json();
+      let cleanJson = data.candidates[0].content.parts[0].text.replace(/```json|```/g, "").trim();
+      const bill = JSON.parse(cleanJson);
+
+      // 1. ऐप के स्मार्ट टाइप बॉक्स में भरकर पक्का बिल अपडेट करें
+      let smartLines = [];
+      let total = 0;
+      let csv = "\uFEFFसामान,मात्रा,कीमत (₹)\n";
+
+      bill.items.forEach(function(item) {
+        const p = Number(item.price) || 0;
+        total += p;
+        smartLines.push(p + " " + item.name + " " + (item.qty || "1"));
+        csv += '"' + (item.name || "") + '","' + (item.qty || "-") + '",' + p + "\n";
+      });
+      csv += '"कुल योग (Total)","",' + total + "\n";
+
+      // यदि आपके ऐप में items ऐरे या स्मार्ट टाइप फंक्शन है तो उसे ट्रिगर करें
+      const smartInput = document.querySelector("textarea");
+      if (smartInput) {
+        smartInput.value = smartLines.join("\n");
+        smartInput.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+
+      // 2. साथ ही Excel/CSV फाइल भी डाउनलोड करवाएं
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "Bill_" + (bill.customer_name || "Parchi") + "_" + Date.now() + ".csv";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      if (msgBox) {
+        msgBox.style.color = "#1b7a43";
+        msgBox.innerText = "✅ पर्ची का बिल बन गया! कुल योग: ₹" + total;
+      }
+
+    } catch (err) {
+      if (msgBox) {
+        msgBox.style.color = "#dc2626";
+        msgBox.innerText = "❌ दिक्कत आई: " + err.message;
+      }
+    } finally {
+      event.target.value = "";
+    }
+  };
+
+  reader.readAsDataURL(file);
+};
+</script>
 </body>
 </html>
