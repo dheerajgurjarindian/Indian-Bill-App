@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bill App - किराना बिलिंग</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #eef6f0; color: #1e293b; padding-bottom: 40px; }
+    .hidden { display: none !important; }
+    header { background: linear-gradient(135deg, #14532d, #166534); color: #fff; padding: 12px 14px; position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 3px 10px rgba(0,0,0,0.15); }
+    .hdr-btn { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.3); padding: 7px 10px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .app-title { font-size: 19px; font-weight: 800; text-align: center; }
+    .lang-pill { display: inline-flex; background: #052e16; border-radius: 20px; padding: 2px; margin-top: 4px; }
+    .lang-pill button { border: none; padding: 2px 10px; border-radius: 16px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .lang-on { background: #fff; color: #14532d; }
+    .lang-off { background: transparent; color: #bbf7d0; }
+    .container { max-width: 480px; margin: 0 auto; padding: 12px; display: flex; flex-direction: column; gap: 14px; }
+    .card { background: #fff; border-radius: 16px; padding: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border: 1px solid #dcfce7; }
+    .sec-title { font-size: 17px; font-weight: 800; color: #14532d; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #dcfce7; padding: 5px; border-radius: 12px; margin-bottom: 12px; }
+    .tab-btn { border: none; padding: 9px 4px; border-radius: 9px; font-size: 12px; font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .tab-active { background: #166534; color: #fff; }
+    .tab-inactive { background: transparent; color: #166534; }
+    .upload-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    .upload-box { border: 2px dashed #16a34a; background: #f0fdf4; border-radius: 12px; padding: 14px 8px; text-align: center; cursor: pointer; display: block; }
+    .upload-box span { display: block; font-size: 22px; margin-bottom: 4px; }
+    .upload-box b { font-size: 13px; color: #14532d; }
+    textarea, input[type="text"], input[type="number"], input[type="tel"] { width: 100%; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 9px 10px; font-size: 13px; outline: none; }
+    .btn-green { width: 100%; background: #166534; color: #fff; border: none; padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+    .btn-whatsapp { width: 100%; background: #16a34a; color: #fff; border: none; padding: 13px; border-radius: 12px; font-size: 15px; font-weight: 800; cursor: pointer; }
+    .btn-outline { width: 100%; background: #fff; color: #166534; border: 2px solid #166534; padding: 10px; border-radius: 12px; font-size: 13px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+    .btn-soft { width: 100%; background: #dcfce7; color: #14532d; border: none; padding: 10px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; margin-top: 10px; }
+    .grid-hdr { display: grid; grid-template-columns: 24% 34% 18% 16% 8%; background: #166534; color: #fff; padding: 8px 6px; border-radius: 10px 10px 0 0; font-size: 11px; font-weight: 700; text-align: center; }
+    .item-row { display: grid; grid-template-columns: 24% 34% 18% 16% 8%; gap: 4px; padding: 6px; border-bottom: 1px solid #e2e8f0; align-items: center; }
+    .item-row input { padding: 6px 4px; font-size: 12px; border-radius: 6px; text-align: center; }
+    .row-zero { background: #fef2f2; }
+    .input-zero { border-color: #ef4444 !important; color: #dc2626; font-weight: 700; }
+    #invoice-paper { background: #fff; border: 2px solid #0f172a; padding: 14px; border-radius: 4px; }
+    .inv-top { display: flex; align-items: center; gap: 10px; border-bottom: 2px solid #0f172a; padding-bottom: 10px; }
+    .inv-logo { width: 58px; height: 58px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1; }
+    .inv-meta { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #334155; padding: 6px 0; border-bottom: 1px dashed #94a3b8; }
+    .inv-table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 12px; }
+    .inv-table th { border-bottom: 2px solid #0f172a; padding: 6px 2px; font-weight: 800; }
+    .inv-table td { border-bottom: 1px solid #e2e8f0; padding: 6px 2px; }
+    .grand-box { background: #166534; color: #fff; padding: 10px 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; font-weight: 800; margin-top: 10px; font-size: 15px; }
+    .inv-foot { display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed #94a3b8; margin-top: 10px; padding-top: 8px; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 14px; }
+    .modal-box { background: #fff; width: 100%; max-width: 440px; max-height: 88vh; overflow-y: auto; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <button id="btn-support" class="hdr-btn" onclick="openModal('supportModal')">🎧 संपर्क / Support</button>
+    <div style="text-align:center;">
+      <div class="app-title">Bill App</div>
+      <div class="lang-pill">
+        <button id="lang-hi" class="lang-on" onclick="setAppLang('hi')">हिंदी</button>
+        <button id="lang-en" class="lang-off" onclick="setAppLang('en')">EN</button>
+      </div>
+    </div>
+    <button id="btn-settings" class="hdr-btn" onclick="openModal('settingsModal')">🏪 दुकान सेटिंग</button>
+  </header>
+  <div class="container">
+    <section class="card">
+      <div class="sec-title" id="t-sec1">1. सामान डालें</div>
+      <div class="tabs">
+        <button id="tab-photo" class="tab-btn tab-active" onclick="switchTab('photo')"><span>📷</span>पर्ची की फोटो</button>
+        <button id="tab-voice" class="tab-btn tab-inactive" onclick="switchTab('voice')"><span>🎙️</span>बोलकर लिखें</button>
+        <button id="tab-type" class="tab-btn tab-inactive" onclick="switchTab('type')"><span>⌨️</span>टाइप करें</button>
+      </div>
+
+      <div id="view-photo">
+        <p id="t-photo-hint" style="font-size:12px; color:#475569; text-align:center;">हाथ से लिखी पर्ची की साफ़ फोटो लें या गैलरी से चुनें:</p>
+        <div class="upload-grid">
+          <label class="upload-box"><span>📸</span><b id="t-cam">कैमरा</b><input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event)"></label>
+          <label class="upload-box"><span>🖼️</span><b id="t-gal">गैलरी</b><input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)"></label>
+        </div>
+        <div id="preview-box" class="hidden" style="text-align:center; margin-top:10px;">
+          <img id="slip-preview" style="max-height:150px; border-radius:10px; border:1px solid #cbd5e1; margin-bottom:6px;" />
+          <button id="scanBtn" class="btn-green" onclick="scanSlipFree()">✨ पर्ची पढ़ें और बिल बनाएं</button>
+        </div>
+      </div>
+
+      <div id="view-voice" class="hidden">
+        <p id="t-voice-hint" style="font-size:12px; color:#475569; margin-bottom:6px;">माइक दबाकर बोलें — जैसे: <b>"चीनी 2 किलो 90 रुपये"</b></p>
+        <button id="micBtn" class="btn-outline" style="margin-top:0; margin-bottom:8px;" onclick="startVoice()">🎙️ बोलना शुरू करें</button>
+        <textarea id="voice-text" rows="3" placeholder="आपकी बोली हुई बात यहाँ दिखेगी..."></textarea>
+        <button id="t-vbtn" class="btn-green" onclick="parseTextToItems('voice-text')">✨ बिल बनाएं</button>
+      </div>
+
+      <div id="view-type" class="hidden">
+        <p id="t-type-hint" style="font-size:12px; color:#475569; margin-bottom:6px;">हर सामान नई लाइन में लिखें (जैसे: <b>चीनी 2 किलो 90</b>):</p>
+        <textarea id="type-text" rows="4" placeholder="चीनी 2 किलो 90&#10;चाय पत्ती 1 पैकेट 60"></textarea>
+        <button id="t-tbtn" class="btn-green" onclick="parseTextToItems('type-text')">✨ बिल बनाएं</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="sec-title">
+        <span id="t-sec2">2. सामान जाँचें</span>
+        <button id="t-reset" onclick="resetBill()" style="background:#fef2f2; color:#dc2626; border:1px solid #fecaca; padding:5px 10px; border-radius:8px; font-size:12px; font-weight:700;">🔄 नया बिल</button>
+      </div>
+      <div class="grid-hdr">
+        <div id="g-amt">रुपए (₹)</div>
+        <div id="g-item" style="text-align:left; padding-left:4px;">सामान का नाम</div>
+        <div id="g-rate">भाव</div>
+        <div id="g-qty">मात्रा</div>
+        <div>🗑️</div>
+      </div>
+      <div id="items-list" style="border:1px solid #e2e8f0; border-top:none; border-radius:0 0 10px 10px;">
+        <p style="text-align:center; color:#94a3b8; font-size:12px; padding:20px;">अभी कोई सामान नहीं है।</p>
+      </div>
+      <button id="t-add" class="btn-soft" onclick="addEmptyItem()">+ सामान जोड़ें</button>
+    </section>
+    <section class="card">
+      <div class="sec-title">
+        <span id="t-sec3">3. पक्का बिल (Photo)</span>
+        <div style="font-size:12px; background:#f0fdf4; padding:4px 8px; border-radius:20px; border:1px solid #bbf7d0;">
+          बिल भाषा: <button id="bill-lang-btn" onclick="toggleBillLang()" style="background:#166534; color:#fff; border:none; padding:2px 8px; border-radius:12px; font-size:11px; font-weight:700;">हिंदी</button>
+        </div>
+      </div>
+
+      <div id="zero-alert" class="hidden" style="background:#fef2f2; border:1px solid #f87171; color:#dc2626; font-size:12px; padding:8px 10px; border-radius:10px; font-weight:700; margin-bottom:10px;">
+        ⚠️ कुछ सामान का रेट ₹0 है। भेजने से पहले ऊपर रेट भरें!
+      </div>
+
+      <div id="invoice-paper">
+        <div class="inv-top">
+          <img id="bill-logo" class="inv-logo hidden" />
+          <div id="bill-header-text" style="flex:1; text-align:center;">
+            <div style="font-size:10px; letter-spacing:1.5px; color:#64748b; font-weight:700;">CASH MEMO / रसीद</div>
+            <div id="bill-shop-name" style="font-size:20px; font-weight:800; color:#0f172a; line-height:1.2;">मेरी किराना दुकान</div>
+            <div id="bill-shop-address" style="font-size:12px; color:#475569; margin-top:2px;">मुख्य बाज़ार, राजस्थान</div>
+            <div style="font-size:11px; color:#334155; margin-top:2px;"><span id="bill-owner-name"></span> <span id="bill-mobile"></span></div>
+          </div>
+        </div>
+
+        <div class="inv-meta">
+          <span id="bill-no">बिल नं: #101</span>
+          <span id="bill-date">तारीख: --/--/----</span>
+        </div>
+
+        <table class="inv-table">
+          <thead>
+            <tr>
+              <th id="th-amt" style="text-align:left; width:24%;">रुपए (₹)</th>
+              <th id="th-item" style="text-align:left; width:42%;">सामान</th>
+              <th id="th-rate" style="text-align:right; width:17%;">भाव</th>
+              <th id="th-qty" style="text-align:right; width:17%;">मात्रा</th>
+            </tr>
+          </thead>
+          <tbody id="receipt-tbody">
+            <tr><td colspan="4" style="text-align:center; color:#94a3b8; padding:16px;">कोई सामान नहीं</td></tr>
+          </tbody>
+        </table>
+
+        <div class="grand-box">
+          <span id="lbl-grand-total">कुल राशि (Grand Total)</span>
+          <span id="bill-grand-total" style="font-size:20px;">₹0</span>
+        </div>
+
+        <div class="inv-foot">
+          <div style="font-size:11px; color:#475569;">
+            <b id="lbl-thanks" style="color:#0f172a; display:block;">धन्यवाद! फिर पधारें 🙏</b>
+            <span id="bill-upi-text" style="font-size:10px;"></span>
+            <span style="display:block; font-size:9px; color:#94a3b8;">Generated via Bill App</span>
+          </div>
+          <div id="upi-qr-box" class="hidden" style="background:#fff; padding:4px; border:1px solid #cbd5e1; border-radius:6px; text-align:center;">
+            <div id="upi-qrcode"></div>
+            <span style="font-size:8px; font-weight:800; display:block; margin-top:2px;">Scan & Pay</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <button id="t-wa" class="btn-whatsapp" onclick="shareBillAsImage()">📲 WhatsApp पर बिल फोटो भेजें</button>
+        <button id="t-dl" class="btn-outline" onclick="downloadBillImage()">⬇️ Bill Photo Download करें</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="settingsModal" class="modal-bg hidden">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:8px;">
+        <b style="font-size:16px; color:#14532d;">🏪 दुकान सेटिंग (Profile)</b>
+        <button onclick="closeModal('settingsModal')" style="border:none; background:none; font-size:18px; font-weight:800;">✕</button>
+      </div>
+      <div>
+        <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">दुकान का लोगो / फ़ोटो (बिल पर छपेगा)</label>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <img id="setting-logo-preview" class="hidden" style="width:52px; height:52px; border-radius:8px; border:1px solid #cbd5e1; object-fit:cover;" />
+          <input type="file" accept="image/*" onchange="uploadShopLogo(event)" style="font-size:12px;" />
+        </div>
+      </div>
+      <div><label style="font-size:12px; font-weight:700;">दुकान का नाम</label><input id="set-shopName" type="text" placeholder="जैसे: देव किराना स्टोर" /></div>
+      <div><label style="font-size:12px; font-weight:700;">मालिक का नाम</label><input id="set-ownerName" type="text" placeholder="जैसे: धीरज गुर्जर" /></div>
+      <div><label style="font-size:12px; font-weight:700;">मोबाइल नंबर</label><input id="set-mobile" type="tel" placeholder="9079XXXXXX" /></div>
+      <div><label style="font-size:12px; font-weight:700;">दुकान का पता</label><input id="set-address" type="text" placeholder="गाँव/शहर, जिला, राजस्थान" /></div>
+      <div><label style="font-size:12px; font-weight:700;">आपकी UPI ID (QR पेमेंट के लिए)</label><input id="set-upi" type="text" placeholder="9079XXXXXX@ybl" /></div>
+      <button class="btn-green" onclick="saveSettings()">💾 सेव करें</button>
+    </div>
+  </div>
+
+  <div id="supportModal" class="modal-bg hidden">
+    <div class="modal-box" style="text-align:center;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:8px;">
+        <b style="font-size:16px; color:#14532d;">🎧 संपर्क / Support & QR</b>
+        <button onclick="closeModal('supportModal')" style="border:none; background:none; font-size:18px; font-weight:800;">✕</button>
+      </div>
+      <div style="background:#f0fdf4; padding:12px; border-radius:12px; border:1px solid #bbf7d0;">
+        <b style="font-size:13px; color:#14532d; display:block; margin-bottom:6px;">आपका Support UPI QR</b>
+        <div id="support-qr-box" style="display:inline-block; background:#fff; padding:6px; border-radius:8px; border:1px solid #cbd5e1; margin-bottom:6px;"></div>
+        <input id="sup-upi" type="text" placeholder="आपकी UPI ID (जैसे: 9079XXXXXX@ybl)" style="margin-top:6px; background:#fff;" />
+        <input id="sup-email" type="text" placeholder="आपकी ईमेल आईडी" style="margin-top:6px; background:#fff;" />
+        <input id="sup-phone" type="tel" placeholder="आपका WhatsApp / मोबाइल नंबर" style="margin-top:6px; background:#fff;" />
+        <button class="btn-green" onclick="saveSupportInfo()">💾 सेव करें और QR बनाएं</button>
+      </div>
+      <div style="background:#f8fafc; padding:10px; border-radius:12px; border:1px solid #e2e8f0;">
+        <b style="font-size:12px; color:#14532d; display:block; margin-bottom:6px;">📲 ऐप शेयर QR</b>
+        <div id="app-share-qr" style="display:inline-block; background:#fff; padding:6px; border-radius:8px; border:1px solid #cbd5e1;"></div>
+      </div>
+      <button onclick="closeModal('supportModal')" style="background:#1e293b; color:#fff; border:none; padding:10px; border-radius:10px; font-weight:700;">बंद करें</button>
+    </div>
+  </div>
+  <script>
+    let items = JSON.parse(localStorage.getItem('kirana_items') || '[]');
+    let settings = JSON.parse(localStorage.getItem('kirana_settings') || '{}');
+    let supportData = JSON.parse(localStorage.getItem('kirana_support') || '{}');
+    let billLang = 'hi';
+    let uploadedBase64 = '';
+
+    window.onload = () => { loadSettingsUI(); loadSupportUI(); renderItems(); updateDate(); generateAppShareQR(); };
+
+    function loadScript(src) {
+      return new Promise((res, rej) => {
+        const s = document.createElement('script');
+        s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s);
+      });
+    }
+
+    function updateDate() {
+      const d = new Date();
+      const dateStr = d.toLocaleDateString('hi-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+      document.getElementById('bill-date').innerText = (billLang === 'hi' ? 'तारीख: ' : 'Date: ') + dateStr;
+      document.getElementById('bill-no').innerText = (billLang === 'hi' ? 'बिल नं: #' : 'Bill No: #') + (localStorage.getItem('bill_counter') || '101');
+    }
+
+    function switchTab(tab) {
+      ['photo', 'voice', 'type'].forEach(t => {
+        document.getElementById('view-' + t).classList.add('hidden');
+        document.getElementById('tab-' + t).className = 'tab-btn tab-inactive';
+      });
+      document.getElementById('view-' + tab).classList.remove('hidden');
+      document.getElementById('tab-' + tab).className = 'tab-btn tab-active';
+    }
+
+    function handleImageUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploadedBase64 = reader.result;
+        document.getElementById('slip-preview').src = uploadedBase64;
+        document.getElementById('preview-box').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function scanSlipFree() {
+      if (!uploadedBase64) return;
+      const btn = document.getElementById('scanBtn');
+      btn.innerText = '⏳ पर्ची पढ़ रहा है (5-10 सेकंड)...';
+      btn.disabled = true;
+      try {
+        if (typeof Tesseract === 'undefined') {
+          await loadScript('https://jsdelivr.net');
+        }
+        const res = await Tesseract.recognize(uploadedBase64, 'hin+eng');
+        res.data.text.split('\n').forEach(line => {
+          line = line.trim();
+          if (line.length < 2) return;
+          const nums = line.match(/(\d+(\.\d+)?)/g);
+          let amount = nums && nums.length > 0 ? parseFloat(nums[nums.length - 1]) : 0;
+          let cleanName = line.replace(/(\d+(\.\d+)?)\s*(रुपये|रुपए|rs|₹)?$/i, '').trim();
+          if (cleanName || amount > 0) {
+            items.push({ name_hi: cleanName || line, name_en: cleanName || line, qty: '1', rate: amount, amount: amount });
+          }
+        });
+        saveAndRender();
+      } catch (err) {
+        alert('पर्ची पढ़ने के लिए इंटरनेट चालू रखें और साफ़ फोटो लें।');
+      } finally {
+        btn.innerText = '✨ पर्ची पढ़ें और बिल बनाएं';
+        btn.disabled = false;
+      }
+    }
+
+    function startVoice() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { alert('इस स्क्रीन में Voice बंद है, Chrome ब्राउज़र में खोलने पर 100% चलेगा।'); return; }
+      const r = new SR();
+      r.lang = 'hi-IN';
+      const micBtn = document.getElementById('micBtn');
+      micBtn.innerText = '🔴 सुन रहा हूँ... बोलिए';
+      r.onresult = (e) => {
+        const box = document.getElementById('voice-text');
+        box.value = (box.value ? box.value + '\n' : '') + e.results[0][0].transcript;
+      };
+      r.onerror = () => { alert('माइक परमिशन के लिए इसे Chrome में खोलें।'); };
+      r.onend = () => { micBtn.innerText = '🎙️ बोलना शुरू करें'; };
+      r.start();
+    }
+
+    function parseTextToItems(boxId) {
+      const text = document.getElementById(boxId).value.trim();
+      if (!text) return;
+      text.split(/\n|,/).forEach(line => {
+        line = line.trim();
+        if (!line) return;
+        const nums = line.match(/(\d+(\.\d+)?)/g);
+        let amount = nums && nums.length > 0 ? parseFloat(nums[nums.length - 1]) : 0;
+        let cleanName = line.replace(/(\d+(\.\d+)?)\s*(रुपये|रुपए|rs|₹)?$/i, '').trim();
+        items.push({ name_hi: cleanName || line, name_en: cleanName || line, qty: '1', rate: amount, amount: amount });
+      });
+      document.getElementById(boxId).value = '';
+      saveAndRender();
+    }
+
+    function addEmptyItem() { items.push({ name_hi: '', name_en: '', qty: '1', rate: 0, amount: 0 }); saveAndRender(); }
+
+    function updateItem(index, field, value) {
+      if (field === 'amount' || field === 'rate') {
+        items[index][field] = parseFloat(value) || 0;
+        if (field === 'rate' && items[index].amount === 0) items[index].amount = items[index].rate;
+      } else {
+        items[index][field] = value;
+        if (field === 'name_hi' && !items[index].name_en) items[index].name_en = value;
+      }
+      saveAndRender(false);
+    }
+
+    function deleteItem(index) { items.splice(index, 1); saveAndRender(); }
+
+    function resetBill() {
+      if (confirm('नया बिल शुरू करें?')) {
+        items = [];
+        localStorage.setItem('bill_counter', parseInt(localStorage.getItem('bill_counter') || '101') + 1);
+        updateDate();
+        saveAndRender();
+      }
+    }
+
+    function saveAndRender(reRender = true) {
+      localStorage.setItem('kirana_items', JSON.stringify(items));
+      if (reRender) renderItems();
+      renderReceipt();
+    }
+
+    function renderItems() {
+      const list = document.getElementById('items-list');
+      if (items.length === 0) {
+        list.innerHTML = '<p style="text-align:center; color:#94a3b8; font-size:12px; padding:20px;">अभी कोई सामान नहीं है।</p>';
+        renderReceipt();
+        return;
+      }
+      list.innerHTML = items.map((it, idx) => {
+        const isZero = !it.amount || it.amount <= 0;
+        return `<div class="item-row ${isZero ? 'row-zero' : ''}">
+          <input type="number" value="${it.amount || ''}" placeholder="₹0" oninput="updateItem(${idx}, 'amount', this.value)" class="${isZero ? 'input-zero' : ''}" />
+          <input type="text" value="${it.name_hi}" placeholder="सामान" oninput="updateItem(${idx}, 'name_hi', this.value)" style="text-align:left;" />
+          <input type="number" value="${it.rate || ''}" placeholder="भाव" oninput="updateItem(${idx}, 'rate', this.value)" />
+          <input type="text" value="${it.qty}" placeholder="मात्रा" oninput="updateItem(${idx}, 'qty', this.value)" />
+          <button onclick="deleteItem(${idx})" style="border:none; background:none; color:#dc2626; font-weight:800; font-size:14px;">✕</button>
+        </div>`;
+      }).join('');
+      renderReceipt();
+    }
+    function makeQR(elId, text, size) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      const url = "https://api." + "https://qrserver.com" + size + "x" + size + "&data=" + encodeURIComponent(text);
+      el.innerHTML = `<img src="${url}" style="width:${size}px; height:${size}px; display:block;" />`;
+    }
+
+    function renderReceipt() {
+      const tbody = document.getElementById('receipt-tbody');
+      let grandTotal = 0, hasZero = false;
+      if (items.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#94a3b8; padding:16px;">${billLang === 'hi' ? 'कोई सामान नहीं' : 'No items'}</td></tr>`;
+      } else {
+        tbody.innerHTML = items.map(it => {
+          grandTotal += (Number(it.amount) || 0);
+          if (!it.amount || it.amount <= 0) hasZero = true;
+          const name = billLang === 'hi' ? (it.name_hi || it.name_en || '-') : (it.name_en || it.name_hi || '-');
+          return `<tr><td style="font-weight:800;">₹${it.amount || 0}</td><td>${name}</td><td style="text-align:right;">₹${it.rate || 0}</td><td style="text-align:right;">${it.qty || '-'}</td></tr>`;
+        }).join('');
+      }
+      document.getElementById('bill-grand-total').innerText = '₹' + grandTotal;
+      document.getElementById('zero-alert').classList.toggle('hidden', !hasZero);
+
+      const qrBox = document.getElementById('upi-qr-box');
+      if (settings.upi && grandTotal > 0) {
+        qrBox.classList.remove('hidden');
+        const upiUrl = `upi://pay?pa=${encodeURIComponent(settings.upi)}&pn=${encodeURIComponent(settings.shopName || 'Store')}&am=${grandTotal}&cu=INR`;
+        makeQR('upi-qrcode', upiUrl, 64);
+        document.getElementById('bill-upi-text').innerText = 'UPI: ' + settings.upi;
+      } else {
+        qrBox.classList.add('hidden');
+        document.getElementById('bill-upi-text').innerText = settings.upi ? ('UPI: ' + settings.upi) : '';
+      }
+    }
+
+    function toggleBillLang() {
+      billLang = billLang === 'hi' ? 'en' : 'hi';
+      document.getElementById('bill-lang-btn').innerText = billLang === 'hi' ? 'हिंदी' : 'English';
+      document.getElementById('th-amt').innerText = billLang === 'hi' ? 'रुपए (₹)' : 'Amount';
+      document.getElementById('th-item').innerText = billLang === 'hi' ? 'सामान' : 'Item';
+      document.getElementById('th-rate').innerText = billLang === 'hi' ? 'भाव' : 'Rate';
+      document.getElementById('th-qty').innerText = billLang === 'hi' ? 'मात्रा' : 'Qty';
+      document.getElementById('lbl-grand-total').innerText = billLang === 'hi' ? 'कुल राशि (Grand Total)' : 'Grand Total';
+      document.getElementById('lbl-thanks').innerText = billLang === 'hi' ? 'धन्यवाद! फिर पधारें 🙏' : 'Thank You! Visit Again 🙏';
+      updateDate();
+      renderReceipt();
+    }
+
+    async function ensureHtml2Canvas() {
+      if (typeof html2canvas === 'undefined') {
+        await loadScript('https://cdnjs.' + 'https://cloudflare.com');
+      }
+    }
+
+    async function shareBillAsImage() {
+      await ensureHtml2Canvas();
+      const canvas = await html2canvas(document.getElementById('invoice-paper'), { scale: 3, useCORS: true });
+      canvas.toBlob(async (blob) => {
+        const file = new File([blob], 'Kirana-Bill.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: settings.shopName || 'Kirana Bill' }).catch(() => {});
+        } else {
+          downloadBillImage();
+          alert('बिल की फोटो डाउनलोड हो गई है! अब आप इसे WhatsApp पर भेज सकते हैं।');
+        }
+      }, 'image/png');
+    }
+
+    async function downloadBillImage() {
+      await ensureHtml2Canvas();
+      const canvas = await html2canvas(document.getElementById('invoice-paper'), { scale: 3, useCORS: true });
+      const link = document.createElement('a');
+      link.download = `Bill_${Date.now()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+    function uploadShopLogo(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        settings.logo = reader.result;
+        document.getElementById('setting-logo-preview').src = settings.logo;
+        document.getElementById('setting-logo-preview').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveSettings() {
+      settings.shopName = document.getElementById('set-shopName').value.trim();
+      settings.ownerName = document.getElementById('set-ownerName').value.trim();
+      settings.mobile = document.getElementById('set-mobile').value.trim();
+      settings.address = document.getElementById('set-address').value.trim();
+      settings.upi = document.getElementById('set-upi').value.trim();
+      localStorage.setItem('kirana_settings', JSON.stringify(settings));
+      loadSettingsUI();
+      renderReceipt();
+      closeModal('settingsModal');
+    }
+
+    function loadSettingsUI() {
+      document.getElementById('set-shopName').value = settings.shopName || '';
+      document.getElementById('set-ownerName').value = settings.ownerName || '';
+      document.getElementById('set-mobile').value = settings.mobile || '';
+      document.getElementById('set-address').value = settings.address || '';
+      document.getElementById('set-upi').value = settings.upi || '';
+      document.getElementById('bill-shop-name').innerText = settings.shopName || 'मेरी किराना दुकान';
+      document.getElementById('bill-shop-address').innerText = settings.address || 'मुख्य बाज़ार, राजस्थान';
+      document.getElementById('bill-owner-name').innerText = settings.ownerName ? ('मालिक: ' + settings.ownerName) : '';
+      document.getElementById('bill-mobile').innerText = settings.mobile ? (' • मो: ' + settings.mobile) : '';
+      if (settings.logo) {
+        document.getElementById('bill-logo').src = settings.logo;
+        document.getElementById('bill-logo').classList.remove('hidden');
+        document.getElementById('bill-header-text').style.textAlign = 'left';
+        document.getElementById('setting-logo-preview').src = settings.logo;
+        document.getElementById('setting-logo-preview').classList.remove('hidden');
+      }
+    }
+
+    function saveSupportInfo() {
+      supportData.upi = document.getElementById('sup-upi').value.trim();
+      supportData.email = document.getElementById('sup-email').value.trim();
+      supportData.phone = document.getElementById('sup-phone').value.trim();
+      localStorage.setItem('kirana_support', JSON.stringify(supportData));
+      loadSupportUI();
+      alert('सपोर्ट डिटेल और UPI QR सेव हो गया!');
+    }
+
+    function loadSupportUI() {
+      document.getElementById('sup-upi').value = supportData.upi || '';
+      document.getElementById('sup-email').value = supportData.email || '';
+      document.getElementById('sup-phone').value = supportData.phone || '';
+      const box = document.getElementById('support-qr-box');
+      if (supportData.upi) {
+        const upiUrl = `upi://pay?pa=${encodeURIComponent(supportData.upi)}&pn=Support&cu=INR`;
+        makeQR('support-qr-box', upiUrl, 130);
+      } else {
+        box.innerHTML = '<span style="font-size:11px; color:#64748b;">UPI ID डालकर सेव करें</span>';
+      }
+    }
+
+    function generateAppShareQR() {
+      const shareUrl = window.location.href.startsWith('http') ? window.location.href : 'https://netlify.app';
+      makeQR('app-share-qr', shareUrl, 120);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+      if (id === 'supportModal') generateAppShareQR();
+    }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function setAppLang(l) {
+      const isHi = (l === 'hi');
+      document.getElementById('lang-hi').className = isHi ? 'lang-on' : 'lang-off';
+      document.getElementById('lang-en').className = isHi ? 'lang-off' : 'lang-on';
+      document.getElementById('btn-support').innerText = isHi ? '🎧 संपर्क / Support' : '🎧 Support / Share';
+      document.getElementById('btn-settings').innerText = isHi ? '🏪 दुकान सेटिंग' : '🏪 Shop Settings';
+      document.getElementById('t-sec1').innerText = isHi ? '1. सामान डालें' : '1. Add Items';
+      document.getElementById('tab-photo').innerHTML = isHi ? '<span>📷</span>पर्ची की फोटो' : '<span>📷</span>Scan Slip';
+      document.getElementById('tab-voice').innerHTML = isHi ? '<span>🎙️</span>बोलकर लिखें' : '<span>🎙️</span>Voice';
+      document.getElementById('tab-type').innerHTML = isHi ? '<span>⌨️</span>टाइप करें' : '<span>⌨️</span>Type';
+      document.getElementById('t-cam').innerText = isHi ? 'कैमरा' : 'Camera';
+      document.getElementById('t-gal').innerText = isHi ? 'गैलरी' : 'Gallery';
+      document.getElementById('t-vbtn').innerText = isHi ? '✨ बिल बनाएं' : '✨ Add to Bill';
+      document.getElementById('t-tbtn').innerText = isHi ? '✨ बिल बनाएं' : '✨ Add to Bill';
+      document.getElementById('t-sec2').innerText = isHi ? '2. सामान जाँचें' : '2. Check Items';
+      document.getElementById('t-reset').innerText = isHi ? '🔄 नया बिल' : '🔄 New Bill';
+      document.getElementById('g-amt').innerText = isHi ? 'रुपए (₹)' : 'Amount';
+      document.getElementById('g-item').innerText = isHi ? 'सामान का नाम' : 'Item Name';
+      document.getElementById('g-rate').innerText = isHi ? 'भाव' : 'Rate';
+      document.getElementById('g-qty').innerText = isHi ? 'मात्रा' : 'Qty';
+      document.getElementById('t-add').innerText = isHi ? '+ सामान जोड़ें' : '+ Add Item';
+      document.getElementById('t-sec3').innerText = isHi ? '3. पक्का बिल (Photo)' : '3. Final Bill (Photo)';
+      document.getElementById('t-wa').innerText = isHi ? '📲 WhatsApp पर बिल फोटो भेजें' : '📲 Send Bill Photo on WhatsApp';
+      document.getElementById('t-dl').innerText = isHi ? '⬇️ Bill Photo Download करें' : '⬇️ Download Bill Photo';
+    }
+  </script>
+</body>
+</html>
