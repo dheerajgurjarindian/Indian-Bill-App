@@ -45,7 +45,7 @@
     .rtbl td { border-bottom:1px dashed #ccc; font-size:12px; padding:5px 4px; }
     .rtot { display:flex; justify-content:space-between; font-size:15px; font-weight:900; border-top:1.5px solid #000; border-bottom:1.5px solid #000; padding:7px 4px; margin-top:5px; }
     .qrbox { text-align:center; margin-top:8px; }
-    .qrbox img { width:130px; height:130px; border:1px solid #ddd; padding:4px; border-radius:6px; }
+    .qrbox img { width:140px; height:140px; border:1px solid #ddd; padding:4px; border-radius:6px; background:#fff; }
     .modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:200; align-items:center; justify-content:center; padding:12px; }
     .modal.open { display:flex; }
     .mbox { background:#fff; width:100%; max-width:420px; border-radius:14px; padding:14px; max-height:90vh; overflow-y:auto; }
@@ -146,7 +146,7 @@
       <div class="rtot"><span id="lblTot">कुल योग (Total)</span><span id="rTot">₹0</span></div>
       <div class="qrbox" id="billQrBox" style="display:none;">
         <div style="font-size:11px; font-weight:700; margin-bottom:4px;">स्कैन करके UPI पेमेंट करें</div>
-        <img id="billQrImg" crossorigin="anonymous" />
+        <img id="billQrImg" />
       </div>
       <div style="text-align:center; font-size:11px; margin-top:6px; font-weight:600;">धन्यवाद! फिर पधारें 🙏</div>
     </div>
@@ -158,14 +158,13 @@
   </div>
 </div>
 
-<!-- Fixed Developer Support & Contact Modal -->
 <div id="supM" class="modal">
   <div class="mbox">
     <div class="mhead"><h3>🎧 डेवलपर संपर्क / Support</h3><button onclick="closeM('supM')" style="border:none;background:none;font-size:20px;">×</button></div>
     <div style="text-align:center; background:var(--bg); padding:12px; border-radius:10px; margin-bottom:10px; border:1px solid var(--bdr);">
       <h4 style="color:var(--pd); margin-bottom:4px;">❤️ ऐप को सपोर्ट करें (Donate / Support)</h4>
       <p style="font-size:11px; color:#555; margin-bottom:6px;">Developer: <b>Dheeraj Gurjar</b></p>
-      <div class="qrbox"><img id="supQrImg" crossorigin="anonymous" /></div>
+      <div class="qrbox"><img id="supQrImg" /></div>
       <p style="font-size:12px; font-weight:800; color:var(--pd); margin-top:6px;">UPI: 9079250273@ybl</p>
       <div style="margin-top:10px; text-align:left; background:#fff; padding:8px; border-radius:8px; font-size:12px; line-height:1.7;">
         <div>💼 <b>नया ऐप या वेबसाइट बनवाने के लिए संपर्क करें:</b></div>
@@ -175,7 +174,7 @@
     </div>
     <div style="text-align:center;">
       <h4>📲 ऐप शेयर QR (दूसरों को भेजें)</h4>
-      <div class="qrbox"><img id="appQrImg" crossorigin="anonymous" /></div>
+      <div class="qrbox"><img id="appQrImg" /></div>
     </div>
   </div>
 </div>
@@ -194,6 +193,42 @@
   </div>
 </div>
 <script>
+  const QRGen = (function(){
+    function QR8bit(d){this.mode=4;this.data=d;}
+    QR8bit.prototype={getLength:function(){return unescape(encodeURIComponent(this.data)).length;},write:function(b){var s=unescape(encodeURIComponent(this.data));for(var i=0;i<s.length;i++)b.put(s.charCodeAt(i),8);}};
+    function QRCode(t,e){this.typeNumber=t;this.errorCorrectLevel=e;this.modules=null;this.moduleCount=0;this.dataCache=null;this.dataList=[];}
+    QRCode.prototype={
+      addData:function(d){this.dataList.push(new QR8bit(d));this.dataCache=null;},
+      isDark:function(r,c){return this.modules[r][c];},
+      getModuleCount:function(){return this.moduleCount;},
+      make:function(){if(this.typeNumber<1){var t=1;for(;t<40;t++){var rs=RSBlocks(t,this.errorCorrectLevel),b=new BitBuf();for(var i=0;i<this.dataList.length;i++){var d=this.dataList[i];b.put(d.mode,4);b.put(d.getLength(),t<10?8:16);d.write(b);}var tot=0;for(var i=0;i<rs.length;i++)tot+=rs[i].dataCount;if(b.getLengthInBits()<=tot*8)break;}this.typeNumber=t;}this.makeImpl(false,this.getBestMaskPattern());},
+      makeImpl:function(t,m){this.moduleCount=this.typeNumber*4+17;this.modules=new Array(this.moduleCount);for(var r=0;r<this.moduleCount;r++){this.modules[r]=new Array(this.moduleCount);for(var c=0;c<this.moduleCount;c++)this.modules[r][c]=null;}this.setupPositionProbePattern(0,0);this.setupPositionProbePattern(this.moduleCount-7,0);this.setupPositionProbePattern(0,this.moduleCount-7);this.setupPositionAdjustPattern();this.setupTimingPattern();this.setupTypeInfo(t,m);if(this.typeNumber>=7)this.setupTypeNumber(t);if(this.dataCache==null)this.dataCache=QRCode.createData(this.typeNumber,this.errorCorrectLevel,this.dataList);this.mapData(this.dataCache,m);},
+      setupPositionProbePattern:function(r,c){for(var i=-1;i<=7;i++){if(r+i<=-1||this.moduleCount<=r+i)continue;for(var j=-1;j<=7;j++){if(c+j<=-1||this.moduleCount<=c+j)continue;this.modules[r+i][c+j]=(0<=i&&i<=6&&(j==0||j==6))||(0<=j&&j<=6&&(i==0||i==6))||(2<=i&&i<=4&&2<=j&&j<=4);}}},
+      getBestMaskPattern:function(){var min=0,p=0;for(var i=0;i<8;i++){this.makeImpl(true,i);var l=lostPoint(this);if(i==0||min>l){min=l;p=i;}}return p;},
+      setupTimingPattern:function(){for(var r=8;r<this.moduleCount-8;r++)if(this.modules[r][6]==null)this.modules[r][6]=(r%2==0);for(var c=8;c<this.moduleCount-8;c++)if(this.modules[6][c]==null)this.modules[6][c]=(c%2==0);},
+      setupPositionAdjustPattern:function(){var pos=PAT_POS[this.typeNumber-1];for(var i=0;i<pos.length;i++)for(var j=0;j<pos.length;j++){var r=pos[i],c=pos[j];if(this.modules[r][c]!=null)continue;for(var a=-2;a<=2;a++)for(var b=-2;b<=2;b++)this.modules[r+a][c+b]=(a==-2||a==2||b==-2||b==2||(a==0&&b==0));}},
+      setupTypeNumber:function(t){var b=BCHTypeNumber(this.typeNumber);for(var i=0;i<18;i++){var m=(!t&&((b>>i)&1)==1);this.modules[Math.floor(i/3)][i%3+this.moduleCount-8-3]=m;this.modules[i%3+this.moduleCount-8-3][Math.floor(i/3)]=m;}},
+      setupTypeInfo:function(t,m){var d=(this.errorCorrectLevel<<3)|m,b=BCHTypeInfo(d);for(var i=0;i<15;i++){var v=(!t&&((b>>i)&1)==1);if(i<6)this.modules[i][8]=v;else if(i<8)this.modules[i+1][8]=v;else this.modules[this.moduleCount-15+i][8]=v;if(i<8)this.modules[8][this.moduleCount-i-1]=v;else if(i<9)this.modules[8][15-i]=v;else this.modules[8][15-i-1]=v;}this.modules[this.moduleCount-8][8]=!t;},
+      mapData:function(d,m){var inc=-1,r=this.moduleCount-1,bi=7,by=0;for(var c=this.moduleCount-1;c>0;c-=2){if(c==6)c--;while(true){for(var i=0;i<2;i++)if(this.modules[r][c-i]==null){var dk=false;if(by<d.length)dk=(((d[by]>>>bi)&1)==1);if(maskFunc(m,r,c-i))dk=!dk;this.modules[r][c-i]=dk;bi--;if(bi==-1){by++;bi=7;}}r+=inc;if(r<0||this.moduleCount<=r){r-=inc;inc=-inc;break;}}}}
+    };
+    const PAT_POS=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90]];
+    const EXP=new Array(256),LOG=new Array(256);for(let i=0;i<8;i++)EXP[i]=1<<i;for(let i=8;i<256;i++)EXP[i]=EXP[i-4]^EXP[i-5]^EXP[i-6]^EXP[i-8];for(let i=0;i<255;i++)LOG[EXP[i]]=i;
+    function glog(n){return LOG[n];}function gexp(n){while(n<0)n+=255;while(n>=256)n-=255;return EXP[n];}
+    function Poly(n,s){let o=0;while(o<n.length&&n[o]==0)o++;this.num=new Array(n.length-o+s);for(let i=0;i<n.length-o;i++)this.num[i]=n[i+o];}
+    Poly.prototype={get:function(i){return this.num[i];},getLength:function(){return this.num.length;},multiply:function(e){let n=new Array(this.getLength()+e.getLength()-1);for(let i=0;i<this.getLength();i++)for(let j=0;j<e.getLength();j++)n[i+j]^=gexp(glog(this.get(i))+glog(e.get(j)));return new Poly(n,0);},mod:function(e){if(this.getLength()-e.getLength()<0)return this;let r=glog(this.get(0))-glog(e.get(0)),n=new Array(this.getLength());for(let i=0;i<this.getLength();i++)n[i]=this.get(i);for(let i=0;i<e.getLength();i++)n[i]^=gexp(glog(e.get(i))+r);return new Poly(n,0).mod(e);}};
+    function errorCorrectPoly(l){let a=new Poly([1],0);for(let i=0;i<l;i++)a=a.multiply(new Poly([1,gexp(i)],0));return a;}
+    function BCHTypeInfo(d){let v=d<<10;while(bchDigit(v)-bchDigit(1335)>=0)v^=(1335<<(bchDigit(v)-bchDigit(1335)));return((d<<10)|v)^21522;}
+    function BCHTypeNumber(d){let v=d<<12;while(bchDigit(v)-bchDigit(7973)>=0)v^=(7973<<(bchDigit(v)-bchDigit(7973)));return(d<<12)|v;}
+    function bchDigit(d){let i=0;while(d!=0){i++;d>>>=1;}return i;}
+    function maskFunc(m,i,j){switch(m){case 0:return(i+j)%2==0;case 1:return i%2==0;case 2:return j%3==0;case 3:return(i+j)%3==0;case 4:return(Math.floor(i/2)+Math.floor(j/3))%2==0;case 5:return(i*j)%2+(i*j)%3==0;case 6:return((i*j)%2+(i*j)%3)%2==0;case 7:return((i*j)%3+(i+j)%2)%2==0;default:return false;}}
+    function lostPoint(q){let mc=q.getModuleCount(),lp=0;for(let r=0;r<mc;r++)for(let c=0;c<mc;c++){let s=0,dk=q.isDark(r,c);for(let a=-1;a<=1;a++){if(r+a<0||mc<=r+a)continue;for(let b=-1;b<=1;b++){if(c+b<0||mc<=c+b||(a==0&&b==0))continue;if(dk==q.isDark(r+a,c+b))s++;}}if(s>5)lp+=(3+s-5);}return lp;}
+    function BitBuf(){this.buffer=[];this.length=0;}
+    BitBuf.prototype={get:function(i){return((this.buffer[Math.floor(i/8)]>>>(7-i%8))&1)==1;},put:function(n,l){for(let i=0;i<l;i++)this.putBit(((n>>>(l-i-1))&1)==1);},getLengthInBits:function(){return this.length;},putBit:function(b){let idx=Math.floor(this.length/8);if(this.buffer.length<=idx)this.buffer.push(0);if(b)this.buffer[idx]|=(128>>>(this.length%8));this.length++;}};
+    const RS_TBL=[[1,26,19],[1,44,34],[1,70,55],[1,100,80],[1,134,108],[2,86,68],[2,98,78],[2,121,97],[2,146,116],[2,86,68,2,87,69],[4,101,81],[2,116,92,2,117,93],[4,133,107],[3,145,115,1,146,116],[5,109,87,1,110,88],[5,122,98,1,123,99],[1,135,107,5,136,108],[5,150,120,1,151,121],[3,141,113,4,142,114],[3,135,107,5,136,108]];
+    function RSBlocks(t){let r=RS_TBL[t-1],l=[];for(let i=0;i<r.length;i+=3)for(let j=0;j<r[i];j++)l.push({totalCount:r[i+1],dataCount:r[i+2]});return l;}
+    QRCode.createData=function(t,e,dl){let rs=RSBlocks(t),b=new BitBuf();for(let i=0;i<dl.length;i++){let d=dl[i];b.put(d.mode,4);b.put(d.getLength(),t<10?8:16);d.write(b);}let tot=0;for(let i=0;i<rs.length;i++)tot+=rs[i].dataCount;if(b.getLengthInBits()+4<=tot*8)b.put(0,4);while(b.getLengthInBits()%8!=0)b.putBit(false);while(true){if(b.getLengthInBits()>=tot*8)break;b.put(236,8);if(b.getLengthInBits()>=tot*8)break;b.put(17,8);}let off=0,maxD=0,maxE=0,dc=new Array(rs.length),ec=new Array(rs.length);for(let r=0;r<rs.length;r++){let dC=rs[r].dataCount,eC=rs[r].totalCount-dC;maxD=Math.max(maxD,dC);maxE=Math.max(maxE,eC);dc[r]=new Array(dC);for(let i=0;i<dc[r].length;i++)dc[r][i]=255&b.buffer[i+off];off+=dC;let rp=errorCorrectPoly(eC),rp2=new Poly(dc[r],rp.getLength()-1),mp=rp2.mod(rp);ec[r]=new Array(rp.getLength()-1);for(let i=0;i<ec[r].length;i++){let mi=i+mp.getLength()-ec[r].length;ec[r][i]=(mi>=0)?mp.get(mi):0;}}let res=[];for(let i=0;i<maxD;i++)for(let r=0;r<rs.length;r++)if(i<dc[r].length)res.push(dc[r][i]);for(let i=0;i<maxE;i++)for(let r=0;r<rs.length;r++)if(i<ec[r].length)res.push(ec[r][i]);return res;};
+    return function(text){let q=new QRCode(0,1);q.addData(text);q.make();let cnt=q.getModuleCount(),c=document.createElement('canvas'),sz=160,tile=sz/(cnt+2);c.width=sz;c.height=sz;let ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,sz,sz);ctx.fillStyle='#000';for(let r=0;r<cnt;r++)for(let col=0;col<cnt;col++)if(q.isDark(r,col))ctx.fillRect(Math.round((col+1)*tile),Math.round((r+1)*tile),Math.ceil(tile),Math.ceil(tile));return c.toDataURL();};
+  })();
   let items = JSON.parse(localStorage.getItem('b_items') || '[]');
   let shop = JSON.parse(localStorage.getItem('b_shop') || '{"name":"मेरी किराना दुकान","owner":"","phone":"","addr":"","upi":"","logo":""}');
   let bLang = 'hi';
@@ -203,9 +238,9 @@
     render();
   });
 
-  function qrUrl(data) {
-    const api = ['https:/', 'https://qrserver.com', 'v1', 'create-qr-code', '?size=160x160&data='].join('/');
-    return api + encodeURIComponent(data);
+  function drawQR(imgEl, text) {
+    if (!imgEl) return;
+    try { imgEl.src = QRGen(text); } catch (e) {}
   }
 
   function swTab(id, el) {
@@ -218,9 +253,8 @@
   function openM(id) {
     document.getElementById(id).classList.add('open');
     if (id === 'supM') {
-      document.getElementById('supQrImg').src = qrUrl('upi://pay?pa=9079250273@ybl&pn=Dheeraj%20Gurjar&cu=INR');
-      const liveLink = ['https:/', 'dheerajgurjarindian.github.io', 'Indian-Bill-App', ''].join('/');
-      document.getElementById('appQrImg').src = qrUrl(liveLink);
+      drawQR(document.getElementById('supQrImg'), 'upi://pay?pa=9079250273@ybl&pn=Dheeraj%20Gurjar&cu=INR');
+      drawQR(document.getElementById('appQrImg'), window.location.href);
     }
   }
   function closeM(id) { document.getElementById(id).classList.remove('open'); }
@@ -268,6 +302,7 @@
     document.getElementById('vOut').value = '';
     saveRender();
   }
+
   let rec;
   function toggleMic() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -281,33 +316,10 @@
     rec.start();
   }
 
-  function loadScript(src) {
-    return new Promise((res, rej) => {
-      if (document.querySelector('script[src="' + src + '"]')) return res();
-      const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej;
-      document.body.appendChild(s);
-    });
-  }
-
   async function runOcr(e) {
     const file = e.target.files[0]; if (!file) return;
-    const msg = document.getElementById('ocrMsg');
-    msg.innerText = '⏳ OCR लोड हो रहा है...';
-    try {
-      const tessUrl = ['https:/', 'cdn.jsdelivr.net', 'npm', 'tesseract.js@5', 'dist', 'tesseract.min.js'].join('/');
-      await loadScript(tessUrl);
-      msg.innerText = '⏳ पर्ची पढ़ी जा रही है (15s)...';
-      const res = await Promise.race([
-        Tesseract.recognize(file, 'hin+eng'),
-        new Promise((_, rej) => setTimeout(() => rej(new Error('Timeout')), 15000))
-      ]);
-      parseText(res.data.text);
-      msg.innerText = '✅ पर्ची जुड़ गई!';
-    } catch (err) {
-      msg.innerText = '⚠️ साफ़ नहीं पढ़ी गई, कृपया बोलकर या टाइप करके डालें।';
-    }
+    document.getElementById('ocrMsg').innerText = '⚠️ हाथ की लिखावट बिना इंटरनेट के साफ़ नहीं पढ़ी जा सकती। कृपया बोलकर या टाइप करके डालें।';
   }
-
   function saveRender() { localStorage.setItem('b_items', JSON.stringify(items)); render(); }
 
   function render() {
@@ -325,7 +337,7 @@
     const qbox = document.getElementById('billQrBox');
     if (shop.upi && tot > 0) {
       qbox.style.display = 'block';
-      document.getElementById('billQrImg').src = qrUrl('upi://pay?pa=' + shop.upi + '&pn=' + encodeURIComponent(shop.name) + '&am=' + tot + '&cu=INR');
+      drawQR(document.getElementById('billQrImg'), 'upi://pay?pa=' + shop.upi + '&pn=' + encodeURIComponent(shop.name) + '&am=' + tot + '&cu=INR');
     } else qbox.style.display = 'none';
   }
 
@@ -372,31 +384,93 @@
     document.getElementById('th4').innerText = l === 'hi' ? 'मात्रा' : 'Qty';
   }
 
-  async function getCanvas() {
-    const h2cUrl = ['https:/', 'https://cloudflare.com', 'ajax', 'libs', 'html2canvas', '1.4.1', 'html2canvas.min.js'].join('/');
-    await loadScript(h2cUrl);
-    return await html2canvas(document.getElementById('receiptArea'), { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+  function buildReceiptCanvas() {
+    return new Promise((resolve) => {
+      const w = 600, lineH = 38;
+      const hasQr = (shop.upi && items.reduce((s, x) => s + Number(x.total), 0) > 0);
+      const h = 290 + (items.length * lineH) + (hasQr ? 210 : 40);
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#111111'; ctx.lineWidth = 4; ctx.strokeRect(12, 12, w - 24, h - 24);
+
+      let y = 55;
+      ctx.fillStyle = '#000000'; ctx.textAlign = 'center'; ctx.font = 'bold 28px sans-serif';
+      ctx.fillText(shop.name || 'मेरी किराना दुकान', w / 2, y);
+
+      y += 26; ctx.font = '16px sans-serif'; ctx.fillStyle = '#333333';
+      const sub = (shop.owner ? 'प्रो. ' + shop.owner + ' | ' : '') + (shop.phone ? 'मो: ' + shop.phone : '');
+      if (sub) { ctx.fillText(sub, w / 2, y); y += 22; }
+      if (shop.addr) { ctx.fillText('पता: ' + shop.addr, w / 2, y); y += 22; }
+
+      y += 10; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(28, y); ctx.lineTo(w - 28, y); ctx.stroke(); ctx.setLineDash([]);
+
+      y += 28; ctx.font = 'bold 15px sans-serif'; ctx.fillStyle = '#000000'; ctx.textAlign = 'left';
+      ctx.fillText((bLang === 'hi' ? 'दिनांक: ' : 'Date: ') + new Date().toLocaleDateString('en-IN'), 32, y);
+      ctx.textAlign = 'right'; ctx.fillText('Bill #101', w - 32, y);
+
+      y += 22; ctx.fillStyle = '#f3f4f6'; ctx.fillRect(28, y, w - 56, 34);
+      ctx.fillStyle = '#000000'; ctx.font = 'bold 16px sans-serif'; y += 23; ctx.textAlign = 'left';
+      ctx.fillText(bLang === 'hi' ? 'रुपए' : 'Amt', 36, y);
+      ctx.fillText(bLang === 'hi' ? 'सामान' : 'Item', 130, y);
+      ctx.textAlign = 'right';
+      ctx.fillText(bLang === 'hi' ? 'भाव' : 'Rate', 430, y);
+      ctx.fillText(bLang === 'hi' ? 'मात्रा' : 'Qty', w - 36, y);
+
+      let tot = 0; ctx.font = '16px sans-serif';
+      items.forEach(it => {
+        y += lineH; tot += Number(it.total) || 0;
+        ctx.textAlign = 'left'; ctx.font = 'bold 16px sans-serif'; ctx.fillText('₹' + it.total, 36, y);
+        ctx.font = '16px sans-serif'; ctx.fillText(String(it.name).slice(0, 18), 130, y);
+        ctx.textAlign = 'right'; ctx.fillText('₹' + it.rate, 430, y); ctx.fillText(it.qty, w - 36, y);
+      });
+
+      y += 25; ctx.beginPath(); ctx.moveTo(28, y); ctx.lineTo(w - 28, y); ctx.stroke();
+      y += 34; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText(bLang === 'hi' ? 'कुल योग (Total)' : 'Grand Total', 36, y);
+      ctx.textAlign = 'right'; ctx.fillText('₹' + tot, w - 36, y);
+      y += 16; ctx.beginPath(); ctx.moveTo(28, y); ctx.lineTo(w - 28, y); ctx.stroke();
+
+      const qrImg = document.getElementById('billQrImg');
+      if (hasQr && qrImg && qrImg.src) {
+        y += 26; ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('स्कैन करके UPI पेमेंट करें', w / 2, y);
+        y += 12; ctx.drawImage(qrImg, (w - 140) / 2, y, 140, 140);
+        y += 165;
+      } else { y += 32; }
+
+      ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(bLang === 'hi' ? 'धन्यवाद! फिर पधारें 🙏' : 'Thank You! Visit Again 🙏', w / 2, y);
+      resolve(c);
+    });
   }
 
   async function dlPhoto() {
-    if (!items.length) return alert('पहले सामान जोड़ें!');
-    const c = await getCanvas();
-    const a = document.createElement('a'); a.download = 'Bill_' + Date.now() + '.png'; a.href = c.toDataURL(); a.click();
+    if (!items.length) return alert('पहले बिल में कम से कम 1 सामान जोड़ें!');
+    const c = await buildReceiptCanvas();
+    const a = document.createElement('a');
+    a.download = 'Pakka_Bill_' + Date.now() + '.png';
+    a.href = c.toDataURL('image/png');
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
   }
 
   async function shareWA() {
-    if (!items.length) return alert('पहले सामान जोड़ें!');
-    const c = await getCanvas();
-    c.toBlob(async blob => {
+    if (!items.length) return alert('पहले बिल में कम से कम 1 सामान जोड़ें!');
+    const c = await buildReceiptCanvas();
+    c.toBlob(async (blob) => {
       const f = new File([blob], 'Pakka_Bill.png', { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [f] })) {
-        await navigator.share({ files: [f], title: shop.name });
-      } else {
-        dlPhoto();
-        const waUrl = ['https:/', 'wa.me', '?text='].join('/');
-        window.open(waUrl + encodeURIComponent(shop.name + ' - कुल बिल: ' + document.getElementById('rTot').innerText), '_blank');
+        try {
+          await navigator.share({ files: [f], title: shop.name, text: shop.name + ' - पक्का बिल' });
+          return;
+        } catch (err) {}
       }
-    });
+      dlPhoto();
+      const msg = encodeURIComponent('*' + shop.name + '*\nकुल बिल: ' + document.getElementById('rTot').innerText);
+      window.open('https://wa.me' + msg, '_blank');
+    }, 'image/png');
   }
 </script>
 </body>
