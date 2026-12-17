@@ -556,21 +556,38 @@
   }, 300);
 })();
   </script>
-  <style>
-  .tabs, .tab-row, div:has(> button[onclick*="setTab"]) {
-    display: flex !important;
-    gap: 10px !important;
-    width: 100% !important;
+  <script>
+(function() {
+  function makeButtonsBig() {
+    const allBtns = document.querySelectorAll("button");
+    allBtns.forEach(function(btn) {
+      const txt = btn.innerText || "";
+      if (txt.includes("स्मार्ट टाइप") || txt.includes("बोलकर लिखें") || txt.includes("Smart Type") || txt.includes("Voice Input")) {
+        // इनके ऊपर वाले बॉक्स को पूरा चौड़ा करें
+        if (btn.parentElement) {
+          btn.parentElement.style.setProperty("display", "flex", "important");
+          btn.parentElement.style.setProperty("width", "100%", "important");
+          btn.parentElement.style.setProperty("gap", "10px", "important");
+        }
+        // दोनों बटनों को बड़ा और बराबर चौड़ा करें
+        btn.style.setProperty("flex", "1", "important");
+        btn.style.setProperty("width", "50%", "important");
+        btn.style.setProperty("min-height", "54px", "important");
+        btn.style.setProperty("padding", "14px 8px", "important");
+        btn.style.setProperty("font-size", "17px", "important");
+        btn.style.setProperty("font-weight", "bold", "important");
+        btn.style.setProperty("border-radius", "12px", "important");
+        btn.style.setProperty("display", "flex", "important");
+        btn.style.setProperty("align-items", "center", "important");
+        btn.style.setProperty("justify-content", "center", "important");
+      }
+    });
   }
-  button[onclick*="setTab"] {
-    flex: 1 !important;
-    padding: 14px 10px !important;
-    font-size: 16px !important;
-    font-weight: bold !important;
-    border-radius: 10px !important;
-    justify-content: center !important;
-  }
-  </style>
+
+  makeButtonsBig();
+  setInterval(makeButtonsBig, 500);
+})();
+</script>
 </body>
 </html>
 
