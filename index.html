@@ -556,6 +556,21 @@
   }, 300);
 })();
   </script>
+  <style>
+  .tabs, .tab-row, div:has(> button[onclick*="setTab"]) {
+    display: flex !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+  button[onclick*="setTab"] {
+    flex: 1 !important;
+    padding: 14px 10px !important;
+    font-size: 16px !important;
+    font-weight: bold !important;
+    border-radius: 10px !important;
+    justify-content: center !important;
+  }
+  </style>
 </body>
 </html>
 
