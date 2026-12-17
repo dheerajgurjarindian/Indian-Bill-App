@@ -74,7 +74,6 @@
     <div class="tabs">
       <button class="tab active" onclick="swTab('pType',this)" data-hi="⌨️ स्मार्ट टाइप" data-en="⌨️ Smart Type">⌨️ स्मार्ट टाइप</button>
       <button class="tab" onclick="swTab('pVoice',this)" data-hi="🎙️ बोलकर लिखें" data-en="🎙️ Voice Input">🎙️ बोलकर लिखें</button>
-      <button class="tab" onclick="swTab('pOcr',this)" data-hi="📷 पर्ची फोटो" data-en="📷 Scan Slip">📷 पर्ची फोटो</button>
     </div>
 
     <div id="pType" class="pane active">
@@ -103,13 +102,7 @@
       <textarea id="vOut" rows="2" placeholder="यहाँ आवाज़ लिखी जाएगी..." style="margin-top:8px;"></textarea>
       <button class="btn bo" onclick="parseText(document.getElementById('vOut').value)">➕ लिस्ट में जोड़ें</button>
     </div>
-
-    <div id="pOcr" class="pane">
-      <p style="font-size:12px; color:#666; margin-bottom:8px;">साफ़ लिखी पर्ची की फोटो चुनें:</p>
-      <div class="g2">
-        <label class="btn bo">📸 कैमरा <input type="file" accept="image/*" capture="environment" hidden onchange="runOcr(event)" /></label>
-        <label class="btn bo">🖼️ गैलरी <input type="file" accept="image/*" hidden onchange="runOcr(event)" /></label>
-      </div>
+    
       <div id="ocrMsg" style="font-size:12px; font-weight:700; color:var(--p); text-align:center; margin-top:8px;"></div>
     </div>
   </div>
@@ -562,186 +555,8 @@
     });
   }, 300);
 })();
-</script>
+  </script>
 </body>
 </html>
 
-// ==========================================
-// भाग 2: वही पहले वाला परफेक्ट वॉइस सिस्टम
-// ==========================================
-(function() {
-  let manualRec = null;
-  let isRecording = false;
-  let finalVoiceText = "";
-
-  function setupPerfectVoice() {
-    const allBtns = document.querySelectorAll("button");
-    let voiceBtn = null;
-    allBtns.forEach(btn => {
-      if (btn.innerText && btn.innerText.includes("बोलना शुरू करें")) {
-        voiceBtn = btn;
-      }
-    });
-
-    if (!voiceBtn || voiceBtn.dataset.voiceReady === "1") return;
-
-    const newVoiceBtn = voiceBtn.cloneNode(true);
-    newVoiceBtn.dataset.voiceReady = "1";
-    voiceBtn.parentNode.replaceChild(newVoiceBtn, voiceBtn);
-
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRec) return;
-
-    manualRec = new SpeechRec();
-    manualRec.lang = "hi-IN";
-    manualRec.continuous = true;
-    manualRec.interimResults = true;
-
-    function getVoiceBox() {
-      const areas = document.querySelectorAll("textarea");
-      for (let a of areas) {
-        if (a.placeholder && a.placeholder.includes("आवाज़")) return a;
-      }
-      return areas[areas.length - 1];
-    }
-
-    manualRec.onresult = function(event) {
-      let interimText = "";
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        if (event.results[i].isFinal) {
-          finalVoiceText += event.results[i][0].transcript + " ";
-        } else {
-          interimText += event.results[i][0].transcript;
-        }
-      }
-      const box = getVoiceBox();
-      if (box) {
-        box.value = (finalVoiceText + interimText).trim();
-        box.dispatchEvent(new Event("input", { bubbles: true }));
-      }
-    };
-
-    manualRec.onend = function() {
-      if (isRecording) {
-        try { manualRec.start(); } catch(e) {}
-      }
-    };
-
-    newVoiceBtn.addEventListener("click", function(e) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-
-      if (!isRecording) {
-        isRecording = true;
-        const box = getVoiceBox();
-        finalVoiceText = box && box.value ? box.value + " " : "";
-        manualRec.start();
-        newVoiceBtn.innerHTML = "🛑 बोलना बंद करें (रिकॉर्डिंग चालू है...)";
-        newVoiceBtn.style.background = "#dc2626";
-      } else {
-        isRecording = false;
-        manualRec.stop();
-        newVoiceBtn.innerHTML = "🎙️ बोलना शुरू करें";
-        newVoiceBtn.style.background = "";
-      }
-    }, true);
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", setupPerfectVoice);
-  } else {
-    setupPerfectVoice();
-  }
-})();
-</script>
-</body>
-</html>
-
-// ==========================================
-// भाग 2: वॉइस रिकॉर्डिंग (मैनुअल स्टार्ट/स्टॉप + बॉक्स में लिखना)
-// ==========================================
-(function() {
-  let manualRec = null;
-  let isRecording = false;
-  let finalVoiceText = "";
-
-  window.addEventListener("load", function() {
-    // 'बोलना शुरू करें' बटन ढूंढें
-    const allBtns = document.querySelectorAll("button");
-    let voiceBtn = null;
-    allBtns.forEach(btn => {
-      if (btn.innerText && btn.innerText.includes("बोलना शुरू करें")) {
-        voiceBtn = btn;
-      }
-    });
-
-    if (!voiceBtn) return;
-
-    // पुराने ऑटो-बंद होने वाले इवेंट हटाएं
-    const newVoiceBtn = voiceBtn.cloneNode(true);
-    voiceBtn.parentNode.replaceChild(newVoiceBtn, voiceBtn);
-
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRec) return;
-
-    manualRec = new SpeechRec();
-    manualRec.lang = "hi-IN";
-    manualRec.continuous = true;     // अपने आप बंद नहीं होगा
-    manualRec.interimResults = true; // बोलते समय साथ-साथ बॉक्स में दिखेगा
-
-    // 'यहाँ आवाज़ लिखी जाएगी...' वाला बॉक्स ढूंढें
-    function getVoiceBox() {
-      const areas = document.querySelectorAll("textarea");
-      for (let a of areas) {
-        if (a.placeholder && a.placeholder.includes("आवाज़")) return a;
-      }
-      return areas[areas.length - 1];
-    }
-
-    manualRec.onresult = function(event) {
-      let interimText = "";
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        if (event.results[i].isFinal) {
-          finalVoiceText += event.results[i][0].transcript + " ";
-        } else {
-          interimText += event.results[i][0].transcript;
-        }
-      }
-      const box = getVoiceBox();
-      if (box) {
-        box.value = (finalVoiceText + interimText).trim();
-      }
-    };
-
-    // यदि ब्राउज़र 60 सेकंड बाद खुद सांस ले, तो जब तक यूज़र न रोके तब तक चालू रखें
-    manualRec.onend = function() {
-      if (isRecording) {
-        try { manualRec.start(); } catch(e) {}
-      }
-    };
-
-    newVoiceBtn.addEventListener("click", function(e) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-
-      if (!isRecording) {
-        // रिकॉर्डिंग शुरू करें
-        isRecording = true;
-        const box = getVoiceBox();
-        finalVoiceText = box && box.value ? box.value + " " : "";
-        manualRec.start();
-        newVoiceBtn.innerHTML = "🛑 बोलना बंद करें (रिकॉर्डिंग चालू है...)";
-        newVoiceBtn.style.background = "#dc2626";
-      } else {
-        // यूज़र के दबाने पर ही बंद करें
-        isRecording = false;
-        manualRec.stop();
-        newVoiceBtn.innerHTML = "🎙️ बोलना शुरू करें";
-        newVoiceBtn.style.background = "";
-      }
-    }, true);
-  });
-})();
-</script>
-</body>
-</html>
+  
